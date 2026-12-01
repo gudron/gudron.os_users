@@ -4,30 +4,32 @@ galaxy_info:
   description: Ansible meta-role for manage operation system users/groups. users, users shells
   license: Apache 2.0
 
-  min_ansible_version: 2.4
+  min_ansible_version: "2.15"
+
+  namespace: gudron
 
   platforms:
     - name: Ubuntu
       versions:
-        - 22.04
-        - 20.04
-        - 18.04
-        - 16.04
+        - noble
+        - jammy
+        - focal
     - name: Debian
       versions:
-        - 8.0
-        - 9.0
+        - bookworm
+        - bullseye
+
+  role_name: os_users
 
   galaxy_tags:
     - users
     - groups
-    - user shell
-    - linux users
-    - linux groups
-    - manage linux users
-    - manage linux groups
-    - manage linux users and groups
-    - meta package
+    - usershell
+    - linux
+    - sudo
+    - security
+    - ssh
+    - meta
 
 dependencies:
   - role: gudron.os_users_manager
