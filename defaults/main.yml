@@ -5,8 +5,7 @@ groups_list:
 users_list:
   - name: example_user
     is_sudo: true
-    no_pwd_sudo: true
-    password: "example_password"
+    no_pwd_sudo: false
     email: example@example.com
     shell: /bin/bash
     shell_params: []

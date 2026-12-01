@@ -63,7 +63,7 @@ Example Playbook
                 is_sudo: yes
                 no_pwd_sudo: false
                 shell: /bin/dash
-                password: somepassword
+                password: "{{ vault_example_user_password }}"
                 email: example@example.com
                 groups:
                   - sudo
@@ -76,6 +76,47 @@ Example Playbook
             groups_list_params:
               - name: example_group1
               - name: example_group2
+
+Security warnings
+-----------------
+
+  * Never store user passwords in plaintext. Keep them only in
+    ansible-vault encrypted files or in an external secrets manager
+    (e.g., HashiCorp Vault, AWS Secrets Manager) and reference them
+    via variables.
+  * `no_pwd_sudo: true` grants NOPASSWD sudo privileges, which
+    permanently bypasses authentication. Enable it only when truly
+    necessary and only for a limited set of commands. In general,
+    keep `no_pwd_sudo: false`.
+
+Storing passwords with ansible-vault
+------------------------------------
+
+Split variables into a `vars` file (plain, with Jinja2 references)
+and a `vault` file (encrypted, with `vault_`-prefixed variables)
+inside a `group_vars/<group>/` directory:
+
+```yaml
+# group_vars/example_project/vars
+users_list_params:
+  - name: ansible_example
+    password: "{{ vault_example_user_password }}"
+```
+
+```yaml
+# group_vars/example_project/vault
+vault_example_user_password: example_password
+```
+
+Encrypt the vault file:
+
+```bash
+ansible-vault encrypt group_vars/example_project/vault
+```
+
+Alternatively, encrypt a single variable inline with
+`ansible-vault encrypt_string` and keep the resulting `!vault`
+block directly in the `vars` file.
 
 License
 -------
