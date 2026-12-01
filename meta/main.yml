@@ -1,5 +1,6 @@
+---
 galaxy_info:
-  author: Alex V Kotelnikov 
+  author: Alex V Kotelnikov
   description: Ansible meta-role for manage operation system users/groups. users, users shells
   license: Apache 2.0
 
@@ -15,7 +16,7 @@ galaxy_info:
     - name: Debian
       versions:
         - 8.0
-        - 9.0 
+        - 9.0
 
   galaxy_tags:
     - users
@@ -28,29 +29,32 @@ galaxy_info:
     - manage linux users and groups
     - meta package
 
-allow_duplicates: true    
 dependencies:
   - role: gudron.os_users_manager
-    src: git@github.com:gudron/gudron.os_users_manager.git
-    scm: git  
-    vars: 
+    src: 'https://github.com/gudron/gudron.os_users_manager.git'
+    scm: git
+    version: '4fa9399ddd53586f9f06297771c5d6766f8d182b'
+    vars:
       users_list_params: "{{ users_list }}"
       groups_list_params: "{{ groups_list }}"
 
   - role: gudron.shells
-    src: git@github.com:gudron/gudron.shells.git
+    src: 'https://github.com/gudron/gudron.shells.git'
     scm: git
-    vars: 
+    version: '3ff128431fcf7ec04d4556adf63edd2a30935ea5'
+    vars:
       to_install: "{{ users_list | map(attribute='shell') | map('basename') | list | unique }}"
 
   - role: gudron.shells_preparer
-    src: git@github.com:gudron/gudron.shells_preparer.git
+    src: 'https://github.com/gudron/gudron.shells_preparer.git'
     scm: git
-    vars: 
+    version: '9396381c301d4c386860272aa3ca85c9ced67bf6'
+    vars:
       to_prepare: "{{ users_list | mapattributes(['name', 'shell', 'shell_params']) }}"
 
   - role: gudron.sudo
-    src: git@github.com:gudron/gudron.sudo.git
+    src: 'https://github.com/gudron/gudron.sudo.git'
     scm: git
+    version: '5cc346b3b1f39ba8b0d1e6803a93d42bf70b0819'
     vars:
       users_list_params: "{{ users_list | selectattr('is_sudo', 'equalto', True) }}"
