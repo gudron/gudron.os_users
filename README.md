@@ -69,6 +69,24 @@ and run `ansible-galaxy install -p roles -r requirements.yml` as usual:
     version: '5cc346b3b1f39ba8b0d1e6803a93d42bf70b0819'
 ```
 
+### Updating dependencies via Makefile
+
+The role repository ships a `Makefile` that automates installation
+of the dependencies declared in `requirements.yml`:
+
+  * `make update_roles` - removes the local `roles/` directory and
+    installs the pinned roles from `requirements.yml` into `roles/`;
+  * `make update_collections` - removes the local `collections/`
+    content and installs the collections declared in
+    `requirements.yml` into `collections/` (if no `collections:`
+    section is declared, the target is a no-op);
+  * `make clean_roles` / `make clean_collections` - remove the
+    local `roles/` directory / the `collections/` content without
+    installing anything.
+
+Both `roles/` and `collections/` directories are excluded from
+version control via `.gitignore`.
+
 Instalation
 -----------
 
