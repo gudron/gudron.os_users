@@ -1,4 +1,7 @@
 ---
+- name: Include preflight dependency checks
+  ansible.builtin.include_tasks: 'preflight.yml'
+
 - name: Include os_users_manager role to manage users and groups
   ansible.builtin.include_role:
     name: gudron.os_users_manager

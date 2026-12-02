@@ -1,0 +1,37 @@
+---
+# Preflight dependency checks: verify that all roles listed in
+# requirements.yml are installed before any of them is invoked.
+# Nothing is downloaded or installed here — the check only fails
+# fast with an installation instruction when a role is missing.
+
+- name: Check installation paths of the dependency roles
+  ansible.builtin.stat:
+    path: '{{ role_path | dirname }}/{{ item }}'
+  loop:
+    - gudron.os_users_manager
+    - gudron.shells
+    - gudron.shells_preparer
+    - gudron.sudo
+  changed_when: false
+  failed_when: false
+  register: __os_users_dependency_stat
+
+- name: Compute the list of missing dependency roles
+  ansible.builtin.set_fact:
+    __os_users_dependency_missing: >-
+      {{ __os_users_dependency_stat.results
+         | selectattr('stat.exists', 'equalto', false)
+         | map(attribute='item')
+         | list }}
+  changed_when: false
+
+- name: Fail when dependency roles are not installed
+  ansible.builtin.fail:
+    msg: >-
+      Dependency roles are not installed:
+      {{ __os_users_dependency_missing | join(', ') }}.
+      Install them by running
+      "ansible-galaxy role install -r requirements.yml"
+      or "make update_roles"
+      in the gudron.os_users role directory.
+  when: __os_users_dependency_missing | length > 0
