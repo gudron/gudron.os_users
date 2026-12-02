@@ -1,1 +1,27 @@
 ---
+- name: Include os_users_manager role to manage users and groups
+  ansible.builtin.include_role:
+    name: gudron.os_users_manager
+  vars:
+    # Variable names are the parameter contract of the included
+    # dependency role and cannot be prefixed with the role name.
+    groups_list_params: '{{ groups_list }}'  # noqa: var-naming[no-role-prefix]
+    users_list_params: '{{ users_list }}'  # noqa: var-naming[no-role-prefix]
+
+- name: Include shells role to install user shells
+  ansible.builtin.include_role:
+    name: gudron.shells
+  vars:
+    to_install: '{{ users_list | map(attribute=''shell'') | map(''basename'') | list | unique }}'  # noqa: var-naming[no-role-prefix]
+
+- name: Include shells_preparer role to prepare user shell environments
+  ansible.builtin.include_role:
+    name: gudron.shells_preparer
+  vars:
+    to_prepare: '{{ users_list | mapattributes([''name'', ''shell'', ''shell_params'']) }}'  # noqa: var-naming[no-role-prefix]
+
+- name: Include sudo role to manage sudo privileges
+  ansible.builtin.include_role:
+    name: gudron.sudo
+  vars:
+    users_list_params: '{{ users_list | selectattr(''is_sudo'', ''equalto'', True) }}'  # noqa: var-naming[no-role-prefix]

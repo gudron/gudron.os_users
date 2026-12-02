@@ -1,0 +1,20 @@
+---
+- name: gudron.os_users_manager
+  scm: git
+  src: 'https://github.com/gudron/gudron.os_users_manager.git'
+  version: '4fa9399ddd53586f9f06297771c5d6766f8d182b'
+
+- name: gudron.shells
+  scm: git
+  src: 'https://github.com/gudron/gudron.shells.git'
+  version: '3ff128431fcf7ec04d4556adf63edd2a30935ea5'
+
+- name: gudron.shells_preparer
+  scm: git
+  src: 'https://github.com/gudron/gudron.shells_preparer.git'
+  version: '9396381c301d4c386860272aa3ca85c9ced67bf6'
+
+- name: gudron.sudo
+  scm: git
+  src: 'https://github.com/gudron/gudron.sudo.git'
+  version: '5cc346b3b1f39ba8b0d1e6803a93d42bf70b0819'

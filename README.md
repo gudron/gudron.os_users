@@ -31,6 +31,44 @@ Dependencies
   * gudron.shells_preparer - [Role for preprare user shell environment](https://github.com/gudron/gudron.shells_preparer)
   * gudron.sudo - [Role for install sudo package and manage sudo privelegies](https://github.com/gudron/gudron.sudo)
 
+### Installing dependencies
+
+Dependencies are no longer installed automatically when this role is
+installed: they are declared in the role `requirements.yml` file and
+must be installed manually by the consumer before the role is used.
+
+Either install the dependencies from the role `requirements.yml` file
+(it is located in the root of the role repository):
+
+```bash
+ansible-galaxy install -p roles -r requirements.yml
+```
+
+Or add the following fragment to the consumer `requirements.yml` file
+and run `ansible-galaxy install -p roles -r requirements.yml` as usual:
+
+```yaml
+  - name: gudron.os_users_manager
+    scm: git
+    src: 'https://github.com/gudron/gudron.os_users_manager.git'
+    version: '4fa9399ddd53586f9f06297771c5d6766f8d182b'
+
+  - name: gudron.shells
+    scm: git
+    src: 'https://github.com/gudron/gudron.shells.git'
+    version: '3ff128431fcf7ec04d4556adf63edd2a30935ea5'
+
+  - name: gudron.shells_preparer
+    scm: git
+    src: 'https://github.com/gudron/gudron.shells_preparer.git'
+    version: '9396381c301d4c386860272aa3ca85c9ced67bf6'
+
+  - name: gudron.sudo
+    scm: git
+    src: 'https://github.com/gudron/gudron.sudo.git'
+    version: '5cc346b3b1f39ba8b0d1e6803a93d42bf70b0819'
+```
+
 Instalation
 -----------
 
