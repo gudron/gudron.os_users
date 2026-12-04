@@ -1,0 +1,10 @@
+---
+# Ansible collections required by the Molecule scenario: the docker
+# driver on the controller side and the posix authorized_key module
+# used by the user-management dependency.
+collections:
+  - name: ansible.posix
+    version: '>=1.4.0'
+
+  - name: community.docker
+    version: '>=3.4.11'

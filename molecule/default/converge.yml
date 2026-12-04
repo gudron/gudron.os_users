@@ -1,0 +1,12 @@
+---
+- name: Converge test platforms
+  hosts: all
+  become: true
+  gather_facts: true
+  vars_files:
+    - vars/test_fixtures.yml
+  vars:
+    groups_list: '{{ molecule_test_groups }}'
+    users_list: '{{ molecule_test_users }}'
+  roles:
+    - role: gudron.os_users

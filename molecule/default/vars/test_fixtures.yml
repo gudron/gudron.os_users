@@ -1,0 +1,65 @@
+---
+# Test fixtures of the scenario. All values are fictitious: the
+# password hash (fixed salt) and the SSH key pair exist only for this
+# scenario; the private part of the SSH key was discarded. The file is
+# loaded via vars_files by the converge and verify plays (molecule.yml
+# cannot carry these values because it interpolates `$` sequences as
+# environment placeholders).
+#
+# Every user uses the /bin/dash login shell: it is the only shell the
+# shell-installation dependency can install on every scenario
+# platform (it provides no bash package mapping for Debian/Ubuntu,
+# and bash is preinstalled there anyway).
+molecule_test_groups:
+  - name: molecule_ops
+
+  - name: molecule_dev
+
+molecule_test_users:
+  # Sudo-enabled user with NOPASSWD sudo and an inline SSH public
+  # key; without a password the account must stay locked.
+  - name: molecule_admin
+    is_sudo: true
+    no_pwd_sudo: true
+    email: molecule_admin@example.com
+    shell: /bin/dash
+    shell_params: []
+    # Sudo-enabled users list the sudo group explicitly: the
+    # user-management dependency manages group membership
+    # authoritatively, so a sudo group membership granted only by
+    # the sudo dependency would be revoked on the next run.
+    groups:
+      - sudo
+      - molecule_ops
+    ssh:
+      keys:
+        - key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGRKaGuo3XX3IlJffc1ywueqZsxJCj5nccyfqKflnQm molecule-test-fixture'
+          comment: molecule_fixture
+
+  # Sudo-enabled user with password-protected sudo; the role must
+  # install the pre-generated password hash as is.
+  - name: molecule_dev
+    is_sudo: true
+    no_pwd_sudo: false
+    email: molecule_dev@example.com
+    shell: /bin/dash
+    shell_params: []
+    password_hash: '$6$rounds=656000$molosusersalt01$guTLrSWWIrKnOgnjM6d6tpAEpKCf8ueuekR8CWUYXndnMmIf4BCqbTVPuY/BL8PQRaglUZ2Z85tuCmWxKZYoV1'
+    groups:
+      - sudo
+      - molecule_dev
+
+  # Regular user without sudo privileges and without a password; the
+  # account must stay locked.
+  - name: molecule_plain
+    is_sudo: false
+    no_pwd_sudo: false
+    email: molecule_plain@example.com
+    shell: /bin/dash
+    shell_params: []
+    groups:
+      - molecule_dev
+
+# Public part of the throwaway SSH key pair of the `molecule_admin`
+# fixture.
+molecule_ssh_public_key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGRKaGuo3XX3IlJffc1ywueqZsxJCj5nccyfqKflnQm molecule-test-fixture'

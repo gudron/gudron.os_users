@@ -1,0 +1,55 @@
+---
+# The repository directory name carries the namespace prefix
+# (gudron.os_users) while the bare role name in meta/main.yml does
+# not, so the standalone-role FQRN name check is downgraded to a
+# warning.
+role_name_check: 1
+
+driver:
+  name: docker
+
+platforms:
+  - name: ubuntu-22-04
+    image: geerlingguy/docker-ubuntu2204-ansible:latest
+    pre_build_image: true
+
+  - name: ubuntu-24-04
+    image: geerlingguy/docker-ubuntu2404-ansible:latest
+    pre_build_image: true
+
+  - name: ubuntu-26-04
+    image: geerlingguy/docker-ubuntu2604-ansible:latest
+    pre_build_image: true
+
+  - name: debian-10
+    image: geerlingguy/docker-debian10-ansible:latest
+    pre_build_image: true
+
+  - name: debian-11
+    image: geerlingguy/docker-debian11-ansible:latest
+    pre_build_image: true
+
+  - name: debian-12
+    image: geerlingguy/docker-debian12-ansible:latest
+    pre_build_image: true
+
+  - name: debian-13
+    image: geerlingguy/docker-debian13-ansible:latest
+    pre_build_image: true
+
+provisioner:
+  name: ansible
+  env:
+    # The meta role consumes its dependencies from the role-local
+    # roles/ directory populated from requirements.yml (see the
+    # repository Makefile); the parent directory entry keeps the role
+    # itself resolvable under its gudron.os_users name. The roles/
+    # entry goes first so the pinned dependency copies always win
+    # over same-named roles found elsewhere.
+    ANSIBLE_ROLES_PATH: '${MOLECULE_PROJECT_DIRECTORY}/roles:${MOLECULE_PROJECT_DIRECTORY}/..'
+
+scenario:
+  name: default
+
+verifier:
+  name: ansible

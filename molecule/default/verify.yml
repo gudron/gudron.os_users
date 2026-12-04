@@ -1,0 +1,291 @@
+---
+- name: Verify managed users, groups, shells and sudo setup
+  hosts: all
+  become: true
+  gather_facts: false
+  vars_files:
+    - vars/test_fixtures.yml
+  vars:
+    molecule_shadow_content: '{{ molecule_shadow.content | b64decode }}'
+    molecule_sudoersd_content: '{{ molecule_sudoersd.content | b64decode }}'
+  tasks:
+    - name: Check test groups exist
+      ansible.builtin.command: 'getent group {{ item }}'
+      loop: '{{ molecule_test_groups | map(attribute="name") | list }}'
+      loop_control:
+        label: '{{ item }}'
+      changed_when: false
+      failed_when: false
+      register: molecule_group_check
+
+    - name: Assert test groups exist
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: 'Group "{{ item.item }}" does not exist.'
+        that:
+          - item.rc == 0
+      loop: '{{ molecule_group_check.results }}'
+      loop_control:
+        label: '{{ item.item }}'
+
+    - name: Check test users exist
+      ansible.builtin.command: 'getent passwd {{ item }}'
+      loop: '{{ molecule_test_users | map(attribute="name") | list }}'
+      loop_control:
+        label: '{{ item }}'
+      changed_when: false
+      failed_when: false
+      register: molecule_user_check
+
+    - name: Assert test users exist with the managed login shell
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "{{ item.item }}" is missing or its login shell
+          differs from the shell given to the role:
+          "{{ item.stdout }}".
+        that:
+          - item.rc == 0 and item.stdout.split(':')[6] == molecule_expected_shell
+      loop: '{{ molecule_user_check.results }}'
+      loop_control:
+        label: '{{ item.item }}'
+      vars:
+        molecule_expected_shell: >-
+          {{
+            (molecule_test_users
+             | selectattr('name', 'equalto', item.item)
+             | first)['shell']
+          }}
+
+    # The user dicts are stripped down to name and groups before
+    # looping: loop results echo the loop variable, so looping over
+    # the full dicts would expose the fixture password hash on
+    # failure.
+    - name: Build the list of expected user group memberships
+      ansible.builtin.set_fact:
+        molecule_expected_memberships: >-
+          {{
+            molecule_test_users
+            | map('dict2items')
+            | map('selectattr', 'key', 'in', ['name', 'groups'])
+            | map('items2dict')
+            | selectattr('groups', 'defined')
+            | subelements('groups')
+            | list
+          }}
+      changed_when: false
+
+    - name: Check group membership of managed users
+      ansible.builtin.command: 'getent group {{ item.1 }}'
+      loop: '{{ molecule_expected_memberships }}'
+      loop_control:
+        label: '{{ item.0.name }} in {{ item.1 }}'
+      changed_when: false
+      failed_when: false
+      register: molecule_membership_check
+
+    - name: Assert group membership of managed users
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "{{ item.item.0.name }}" is not a member of group
+          "{{ item.item.1 }}".
+        that:
+          - item.rc == 0 and item.item.0.name in item.stdout.split(':')[3].split(',')
+      loop: '{{ molecule_membership_check.results }}'
+      loop_control:
+        label: '{{ item.item.0.name }} in {{ item.item.1 }}'
+
+    - name: Check the sudo group
+      ansible.builtin.command: getent group sudo
+      changed_when: false
+      register: molecule_sudo_group
+
+    - name: Assert sudo-enabled users are members of the sudo group
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: 'User "{{ item }}" is not a member of the sudo group.'
+        that:
+          - >-
+            molecule_sudo_group.rc == 0
+            and item in molecule_sudo_group.stdout.split(':')[3].split(',')
+      loop: >-
+        {{
+          molecule_test_users
+          | selectattr('is_sudo', 'equalto', true)
+          | map(attribute='name')
+          | list
+        }}
+      loop_control:
+        label: '{{ item }}'
+
+    - name: Assert the regular user is not a member of the sudo group
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "molecule_plain" must not be a member of the sudo
+          group: the role was not asked to grant it sudo privileges.
+        that:
+          - molecule_sudo_group.rc == 0
+          - "'molecule_plain' not in molecule_sudo_group.stdout.split(':')[3].split(',')"
+
+    - name: Check the ansible managed sudoers file
+      ansible.builtin.stat:
+        path: /etc/sudoers.d/ansible_managed
+      register: molecule_sudoersd_stat
+
+    - name: Assert the ansible managed sudoers file permissions
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /etc/sudoers.d/ansible_managed file must exist, be
+          owned by root and have mode 0440.
+        that:
+          - molecule_sudoersd_stat.stat.exists
+          - molecule_sudoersd_stat.stat.isreg
+          - molecule_sudoersd_stat.stat.mode == '0440'
+          - molecule_sudoersd_stat.stat.pw_name == 'root'
+          - molecule_sudoersd_stat.stat.gr_name == 'root'
+
+    - name: Read the ansible managed sudoers file
+      ansible.builtin.slurp:
+        src: /etc/sudoers.d/ansible_managed
+      register: molecule_sudoersd
+
+    - name: Assert sudo privileges of the managed users
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /etc/sudoers.d/ansible_managed file must grant NOPASSWD
+          sudo to molecule_admin, password-protected sudo to
+          molecule_dev and no sudo privileges to molecule_plain.
+        that:
+          - molecule_sudoersd_content is search('(?m)^molecule_admin ALL=\(ALL:ALL\)\s+NOPASSWD:\s+ALL$')
+          - molecule_sudoersd_content is search('(?m)^molecule_dev ALL=\(ALL:ALL\)\s+ALL$')
+          - molecule_sudoersd_content is not search('(?m)^molecule_plain ')
+
+    - name: Validate the sudoers configuration
+      ansible.builtin.command: visudo -c
+      changed_when: false
+
+    # The shadow file is read once; all password assertions below work
+    # on the registered content, and no_log keeps it out of the run
+    # output.
+    - name: Read the shadow file
+      ansible.builtin.slurp:
+        src: /etc/shadow
+      register: molecule_shadow
+      no_log: true
+
+    - name: Build the map of test user password hashes
+      ansible.builtin.set_fact:
+        molecule_shadow_hashes: >-
+          {{
+            molecule_shadow_hashes | default({})
+            | combine({item: molecule_user_shadow_line.split(':')[1]})
+          }}
+      loop: '{{ molecule_test_users | map(attribute="name") | list }}'
+      loop_control:
+        label: '{{ item }}'
+      no_log: true
+      vars:
+        molecule_user_shadow_line: >-
+          {{
+            molecule_shadow_content.splitlines()
+            | select('match', '^' ~ item ~ ':')
+            | first
+          }}
+
+    - name: Assert the pre-hashed user password is installed as is
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "molecule_dev": the /etc/shadow password hash differs
+          from the password_hash given to the role.
+        that:
+          - >-
+            molecule_shadow_hashes['molecule_dev']
+            == molecule_dev_password_hash
+      vars:
+        molecule_dev_password_hash: >-
+          {{
+            (molecule_test_users
+             | selectattr('name', 'equalto', 'molecule_dev')
+             | first)['password_hash']
+          }}
+
+    - name: Assert users without a password stay locked
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "{{ item }}": the /etc/shadow password field must be
+          '!' (locked) because no password was given to the role.
+        that:
+          - molecule_shadow_hashes[item] == '!'
+      loop:
+        - molecule_admin
+        - molecule_plain
+      loop_control:
+        label: '{{ item }}'
+
+    - name: Check SSH key paths of the keyed user
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      loop:
+        - /home/molecule_admin/.ssh
+        - /home/molecule_admin/.ssh/authorized_keys
+      loop_control:
+        label: '{{ item }}'
+      register: molecule_ssh_key_stats
+
+    - name: Assert SSH directory permissions
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /home/molecule_admin/.ssh directory must exist, be
+          owned by molecule_admin and have mode 0700.
+        that:
+          - molecule_ssh_key_stats.results[0].stat.exists
+          - molecule_ssh_key_stats.results[0].stat.isdir
+          - molecule_ssh_key_stats.results[0].stat.mode == '0700'
+          - molecule_ssh_key_stats.results[0].stat.pw_name == 'molecule_admin'
+          - molecule_ssh_key_stats.results[0].stat.gr_name == 'molecule_admin'
+
+    - name: Assert authorized_keys permissions
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /home/molecule_admin/.ssh/authorized_keys file must
+          exist, be owned by molecule_admin and have mode 0600.
+        that:
+          - molecule_ssh_key_stats.results[1].stat.exists
+          - molecule_ssh_key_stats.results[1].stat.isreg
+          - molecule_ssh_key_stats.results[1].stat.mode == '0600'
+          - molecule_ssh_key_stats.results[1].stat.pw_name == 'molecule_admin'
+          - molecule_ssh_key_stats.results[1].stat.gr_name == 'molecule_admin'
+
+    - name: Read authorized_keys of the keyed user
+      ansible.builtin.slurp:
+        src: /home/molecule_admin/.ssh/authorized_keys
+      register: molecule_authorized_keys
+
+    - name: Assert the test SSH key is installed
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /home/molecule_admin/.ssh/authorized_keys file does
+          not contain the test SSH public key.
+        that:
+          - molecule_ssh_public_key in (molecule_authorized_keys.content | b64decode)
+
+    - name: Check the dash shell is installed
+      ansible.builtin.stat:
+        path: /bin/dash
+      register: molecule_dash_stat
+
+    - name: Assert the dash shell is installed
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: The /bin/dash login shell of the test users is not installed.
+        that:
+          - molecule_dash_stat.stat.exists

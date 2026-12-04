@@ -1,2 +1,6 @@
 roles/
 collections/
+
+# Molecule scenario run logs (when ANSIBLE_LOG_PATH captures the
+# scenario output into the scenario directory)
+molecule/*/ansible-output.log

@@ -1,0 +1,65 @@
+---
+- name: Prepare test platforms
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    # Debian 10 and 11 are end-of-life: their packages were moved to
+    # archive.debian.org and the default mirrors no longer serve
+    # them. Point apt at the archive before any apt operation runs.
+    # The security repository is named `buster/updates` on Debian 10
+    # but `bullseye-security` on Debian 11.
+    - name: Point apt sources to archive.debian.org on Debian 10 and 11
+      ansible.builtin.copy:
+        content: |
+          deb http://archive.debian.org/debian {{ ansible_distribution_release }} main
+          deb http://archive.debian.org/debian-security {{ ansible_distribution_release }}{{ '/updates' if ansible_distribution_release == 'buster' else '-security' }} main
+          deb http://archive.debian.org/debian {{ ansible_distribution_release }}-updates main
+        dest: /etc/apt/sources.list
+        mode: '0644'
+      when:
+        - ansible_distribution == 'Debian'
+        - ansible_distribution_major_version in ['10', '11']
+
+    # Release files on archive.debian.org are no longer re-signed,
+    # so apt considers them expired; disable the validity check.
+    - name: Disable apt Release validity checks on Debian 10 and 11
+      ansible.builtin.copy:
+        content: 'Acquire::Check-Valid-Until "false";'
+        dest: /etc/apt/apt.conf.d/99archive-no-valid-until
+        mode: '0644'
+      when:
+        - ansible_distribution == 'Debian'
+        - ansible_distribution_major_version in ['10', '11']
+
+    # Ubuntu 24.04+ enables SSH socket activation (ssh.socket) when
+    # openssh-server is installed: systemd then binds port 22 itself
+    # and starts ssh.service on demand, so the daemon no longer
+    # behaves as a regular systemd service inside the container.
+    # Stopping and disabling the socket unit removes both its boot
+    # activation and the Requires edge it adds to ssh.service, letting
+    # ssh.service run as a plain service. Disabling is used instead of
+    # masking: a masked socket can no longer be detached from the
+    # service, which would make ssh.service unstartable. The unit
+    # presence is detected by its vendor file because service_facts
+    # reports only *.service units on ansible-core 2.15; platforms
+    # without the unit (Debian, Ubuntu 22.04) skip this step.
+    - name: Check whether the ssh.socket unit exists
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/ssh.socket
+      register: ssh_socket_unit_file
+
+    - name: Disable SSH socket activation when the ssh.socket unit exists
+      ansible.builtin.systemd_service:
+        enabled: false
+        name: ssh.socket
+        state: stopped
+      when: ssh_socket_unit_file.stat.exists
+
+    # The sudo dependency adds sudo-enabled users to the sudo group;
+    # minimal images may not provide the group before the sudo
+    # package is installed.
+    - name: Create sudo group
+      ansible.builtin.group:
+        name: sudo
+        state: present
