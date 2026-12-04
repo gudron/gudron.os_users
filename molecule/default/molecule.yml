@@ -37,16 +37,37 @@ platforms:
     image: geerlingguy/docker-debian13-ansible:latest
     pre_build_image: true
 
+# Dependencies are declared in the playbook-level requirements file
+# at the repository root and are re-installed from it on every run
+# (forced), so no stale cached copies can leak between runs. Both
+# roles and collections are installed into a scenario-scoped
+# ephemeral directory: neither the workspace nor the role directory
+# is touched, and deleting the directory simply triggers a fresh
+# install on the next run. The shell dependency manager is used
+# because the galaxy one shares its CLI options between the role and
+# the collection installers, so a role-only install destination
+# (--roles-path) cannot be set without breaking the collection
+# install.
+dependency:
+  name: shell
+  command: >-
+    ansible-galaxy role install
+    --force
+    --roles-path '${MOLECULE_EPHEMERAL_DIRECTORY}/roles'
+    --role-file '${MOLECULE_PROJECT_DIRECTORY}/requirements.yml'
+    && ansible-galaxy collection install
+    --force
+    --collections-path '${MOLECULE_EPHEMERAL_DIRECTORY}/collections'
+    --requirements-file '${MOLECULE_SCENARIO_DIRECTORY}/collections.yml'
+
 provisioner:
   name: ansible
   env:
-    # The meta role consumes its dependencies from the role-local
-    # roles/ directory populated from requirements.yml (see the
-    # repository Makefile); the parent directory entry keeps the role
-    # itself resolvable under its gudron.os_users name. The roles/
-    # entry goes first so the pinned dependency copies always win
-    # over same-named roles found elsewhere.
-    ANSIBLE_ROLES_PATH: '${MOLECULE_PROJECT_DIRECTORY}/roles:${MOLECULE_PROJECT_DIRECTORY}/..'
+    # The freshly installed pinned dependency copies (see the
+    # dependency section) go first so they always win over same-named
+    # roles found elsewhere; the parent directory entry keeps the
+    # role itself resolvable under its gudron.os_users name.
+    ANSIBLE_ROLES_PATH: '${MOLECULE_EPHEMERAL_DIRECTORY}/roles:${MOLECULE_PROJECT_DIRECTORY}/..'
 
 scenario:
   name: default

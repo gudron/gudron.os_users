@@ -3,17 +3,7 @@ mkfile_path := $(abspath $(lastword $(MAKEFILE_LIST)))
 current_dir_path := $(dir $(mkfile_path))
 current_dir := $(notdir $(patsubst %/,%,$(dir $(mkfile_path))))
 
-.PHONY: clean_roles update_roles clean_collections update_collections
-
-clean_roles:
-	@echo "Removing roles"
-	@rm -rf roles
-	@echo "Done"
-
-update_roles: clean_roles
-	@echo "Installing roles"
-	@ansible-galaxy install -p roles -r requirements.yml
-	@echo "Done"
+.PHONY: clean_collections update_collections
 
 clean_collections:
 	@echo "Removing collections"

@@ -2,12 +2,12 @@
 - name: gudron.os_users_manager
   scm: git
   src: 'https://github.com/gudron/gudron.os_users_manager.git'
-  version: '4fa9399ddd53586f9f06297771c5d6766f8d182b'
+  version: '52af6bd0b97374108ba998c15a4033aaf3fcca88'
 
 - name: gudron.shells
   scm: git
   src: 'https://github.com/gudron/gudron.shells.git'
-  version: '3ff128431fcf7ec04d4556adf63edd2a30935ea5'
+  version: 'd392cb874aceedd71ca5b19667573d9cc4351d14'
 
 - name: gudron.shells_preparer
   scm: git

@@ -44,30 +44,30 @@ Dependencies
 
 ### Installing dependencies
 
-Dependencies are no longer installed automatically when this role is
-installed: they are declared in the role `requirements.yml` file and
-must be installed manually by the consumer before the role is used.
-
-Either install the dependencies from the role `requirements.yml` file
-(it is located in the root of the role repository):
+Dependencies are not installed automatically when this role is
+installed, and they are not vendored inside the role: they must be
+declared in the consuming playbook requirements file and installed
+at the playbook level before the role is used:
 
 ```bash
-ansible-galaxy install -p roles -r requirements.yml
+ansible-galaxy role install -r requirements.yml
 ```
 
-Or add the following fragment to the consumer `requirements.yml` file
-and run `ansible-galaxy install -p roles -r requirements.yml` as usual:
+The role repository ships a `requirements.yml` file (in the root of
+the repository) with the exact dependency versions this role is
+developed and tested against; the following fragment can be added
+to the consumer playbook `requirements.yml` file as is:
 
 ```yaml
   - name: gudron.os_users_manager
     scm: git
     src: 'https://github.com/gudron/gudron.os_users_manager.git'
-    version: '4fa9399ddd53586f9f06297771c5d6766f8d182b'
+    version: '52af6bd0b97374108ba998c15a4033aaf3fcca88'
 
   - name: gudron.shells
     scm: git
     src: 'https://github.com/gudron/gudron.shells.git'
-    version: '3ff128431fcf7ec04d4556adf63edd2a30935ea5'
+    version: 'd392cb874aceedd71ca5b19667573d9cc4351d14'
 
   - name: gudron.shells_preparer
     scm: git
@@ -80,23 +80,33 @@ and run `ansible-galaxy install -p roles -r requirements.yml` as usual:
     version: '5cc346b3b1f39ba8b0d1e6803a93d42bf70b0819'
 ```
 
-### Updating dependencies via Makefile
+### Dependencies in the Molecule scenario
+
+The `default` Molecule scenario installs the role dependencies
+declared in the repository `requirements.yml` (and the collections
+declared in the scenario `collections.yml`) on every run into a
+scenario-scoped ephemeral directory: the install is forced, so the
+declared versions are always downloaded anew, no stale cached
+copies can leak between runs, and neither the workspace nor the
+role directory is touched. The scenario resolves this role itself
+from the parent directory of the repository checkout, while the
+freshly installed dependency copies take precedence over any
+same-named roles found elsewhere.
+
+### Installing collections via Makefile
 
 The role repository ships a `Makefile` that automates installation
-of the dependencies declared in `requirements.yml`:
+of the collections declared in `requirements.yml`:
 
-  * `make update_roles` - removes the local `roles/` directory and
-    installs the pinned roles from `requirements.yml` into `roles/`;
   * `make update_collections` - removes the local `collections/`
     content and installs the collections declared in
     `requirements.yml` into `collections/` (if no `collections:`
     section is declared, the target is a no-op);
-  * `make clean_roles` / `make clean_collections` - remove the
-    local `roles/` directory / the `collections/` content without
-    installing anything.
+  * `make clean_collections` - removes the local `collections/`
+    content without installing anything.
 
-Both `roles/` and `collections/` directories are excluded from
-version control via `.gitignore`.
+The `collections/` directory is excluded from version control via
+`.gitignore`.
 
 Instalation
 -----------
