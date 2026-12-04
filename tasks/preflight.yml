@@ -3,26 +3,53 @@
 # requirements.yml are installed before any of them is invoked.
 # Nothing is downloaded or installed here — the check only fails
 # fast with an installation instruction when a role is missing.
+#
+# Two installation layouts are supported: the role-local `roles/`
+# directory (populated from requirements.yml, e.g. by
+# `make update_roles`) and the directory containing this role (the
+# ansible-galaxy consumer layout, where this role and its
+# dependencies are installed side by side).
+#
+# Role installation is a controller-side concern, so the path checks
+# are delegated to localhost: role_path points into the controller
+# filesystem and usually does not exist on the managed hosts.
+
+- name: Define the dependency roles and their candidate base paths
+  ansible.builtin.set_fact:
+    __os_users_dependency_roles:
+      - gudron.os_users_manager
+      - gudron.shells
+      - gudron.shells_preparer
+      - gudron.sudo
+    __os_users_dependency_bases:
+      - '{{ role_path }}/roles'
+      - '{{ role_path | dirname }}'
+  changed_when: false
 
 - name: Check installation paths of the dependency roles
   ansible.builtin.stat:
-    path: '{{ role_path | dirname }}/{{ item }}'
-  loop:
-    - gudron.os_users_manager
-    - gudron.shells
-    - gudron.shells_preparer
-    - gudron.sudo
+    path: '{{ item.1 }}/{{ item.0 }}'
+  loop: '{{ __os_users_dependency_roles | product(__os_users_dependency_bases) | list }}'
+  loop_control:
+    label: '{{ item.1 }}/{{ item.0 }}'
+  become: false
   changed_when: false
+  delegate_to: localhost
   failed_when: false
   register: __os_users_dependency_stat
 
 - name: Compute the list of missing dependency roles
   ansible.builtin.set_fact:
     __os_users_dependency_missing: >-
-      {{ __os_users_dependency_stat.results
-         | selectattr('stat.exists', 'equalto', false)
-         | map(attribute='item')
-         | list }}
+      {{
+        __os_users_dependency_roles
+        | difference(
+            __os_users_dependency_stat.results
+            | selectattr('stat.exists')
+            | map(attribute='item.0')
+            | list
+          )
+      }}
   changed_when: false
 
 - name: Fail when dependency roles are not installed
