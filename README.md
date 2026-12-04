@@ -9,7 +9,7 @@ Supported platforms
 The role supports the following platforms:
 
   * Ubuntu 22.04 (jammy), 24.04 (noble) and 26.04 (resolute);
-  * Debian 11 (bullseye) and 12 (bookworm).
+  * Debian 10 (buster), 11 (bullseye), 12 (bookworm) and 13 (trixie).
 
 Support for Ubuntu 20.04 (focal) was dropped as it reached end of
 standard support.

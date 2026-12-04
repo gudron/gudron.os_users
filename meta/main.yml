@@ -17,8 +17,10 @@ galaxy_info:
         - resolute
     - name: Debian
       versions:
-        - bookworm
+        - buster
         - bullseye
+        - bookworm
+        - trixie
 
   role_name: os_users
 
