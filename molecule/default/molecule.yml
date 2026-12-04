@@ -68,6 +68,11 @@ provisioner:
     # roles found elsewhere; the parent directory entry keeps the
     # role itself resolvable under its gudron.os_users name.
     ANSIBLE_ROLES_PATH: '${MOLECULE_EPHEMERAL_DIRECTORY}/roles:${MOLECULE_PROJECT_DIRECTORY}/..'
+    # The fixtures reference the test SSH public key by a
+    # vault-encrypted path, so a non-interactive vault password is
+    # required; the file is a throwaway fixture of this scenario,
+    # relative to the scenario directory.
+    ANSIBLE_VAULT_PASSWORD_FILE: ./vault-password
 
 scenario:
   name: default

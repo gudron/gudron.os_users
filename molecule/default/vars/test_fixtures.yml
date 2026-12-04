@@ -1,10 +1,13 @@
 ---
 # Test fixtures of the scenario. All values are fictitious: the
-# password hash (fixed salt) and the SSH key pair exist only for this
-# scenario; the private part of the SSH key was discarded. The file is
-# loaded via vars_files by the converge and verify plays (molecule.yml
-# cannot carry these values because it interpolates `$` sequences as
-# environment placeholders).
+# password hash (fixed salt) exists only for this scenario. The SSH
+# key pair is not stored here: the prepare stage generates a
+# throwaway pair on the control node at every scenario run, the
+# public half is referenced by a vault-encrypted path below and the
+# private half never leaves the control node (its directory is
+# gitignored). The file is loaded via vars_files by the converge and
+# verify plays (molecule.yml cannot carry these values because it
+# interpolates `$` sequences as environment placeholders).
 #
 # Every user uses the /bin/dash login shell: it is the only shell the
 # shell-installation dependency can install on every scenario
@@ -16,8 +19,9 @@ molecule_test_groups:
   - name: molecule_dev
 
 molecule_test_users:
-  # Sudo-enabled user with NOPASSWD sudo and an inline SSH public
-  # key; without a password the account must stay locked.
+  # Sudo-enabled user with NOPASSWD sudo and an SSH public key
+  # resolved from the file referenced by the vault-encrypted path
+  # below; without a password the account must stay locked.
   - name: molecule_admin
     is_sudo: true
     no_pwd_sudo: true
@@ -33,7 +37,19 @@ molecule_test_users:
       - molecule_ops
     ssh:
       keys:
-        - key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGRKaGuo3XX3IlJffc1ywueqZsxJCj5nccyfqKflnQm molecule-test-fixture'
+        # The value under `pub` is the path to the public key file,
+        # encrypted with ansible-vault. To regenerate it, run from
+        # the scenario directory:
+        # ansible-vault encrypt_string --vault-password-file ./vault-password 'files/keys/id_ed25519.pub'
+        # and paste the output below under `pub: !vault |` with
+        # matching indentation.
+        - pub: !vault |
+            $ANSIBLE_VAULT;1.1;AES256
+            37623664633732313934343831653166653133316464643431646562383933633962333165346464
+            3634393339613739346138366234356630346531333064310a633331363037636666656365346432
+            62653436366166303131383266386139656534653135366333666334643263346532623365646436
+            6535316134613830320a326565633232363231393637316531633465613639623530336638303135
+            39656361376631396166643230616637306461643664333937333763373838646266
           comment: molecule_fixture
 
   # Sudo-enabled user with password-protected sudo; the role must
@@ -59,7 +75,3 @@ molecule_test_users:
     shell_params: []
     groups:
       - molecule_dev
-
-# Public part of the throwaway SSH key pair of the `molecule_admin`
-# fixture.
-molecule_ssh_public_key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGRKaGuo3XX3IlJffc1ywueqZsxJCj5nccyfqKflnQm molecule-test-fixture'
