@@ -3,6 +3,17 @@ gudron.os_users
 
 Ansible meta-role for manage operation system users/groups. users, users shells
 
+Supported platforms
+-------------------
+
+The role supports the following platforms:
+
+  * Ubuntu 22.04 (jammy), 24.04 (noble) and 26.04 (resolute);
+  * Debian 11 (bullseye) and 12 (bookworm).
+
+Support for Ubuntu 20.04 (focal) was dropped as it reached end of
+standard support.
+
 Role Variables
 --------------
 

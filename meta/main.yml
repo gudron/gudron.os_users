@@ -9,11 +9,12 @@ galaxy_info:
   namespace: gudron
 
   platforms:
+    # Codenames are required by the Galaxy metadata schema.
     - name: Ubuntu
       versions:
-        - noble
         - jammy
-        - focal
+        - noble
+        - resolute
     - name: Debian
       versions:
         - bookworm
